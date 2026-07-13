@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Step 1: 냉장고 사진 분석 - Smart Fridge</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 40px;
+      max-width: 600px;
+      width: 100%;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .step-indicator {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 30px;
+      font-size: 12px;
+      color: #999;
+    }
+
+    .step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .step.active {
+      color: #667eea;
+      font-weight: bold;
+    }
+
+    .step-number {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      border: 2px solid #ddd;
+    }
+
+    .step.active .step-number {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    /* 이미지 업로드 */
+    .upload-section {
+      margin-bottom: 30px;
+    }
+
+    .upload-area {
+      border: 2px dashed #667eea;
+      border-radius: 15px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: #f8f9ff;
+    }
+
+    .upload-area:hover {
+      background: #eef2ff;
+      border-color: #764ba2;
+    }
+
+    .upload-area.dragover {
+      background: #e6ebff;
+      border-color: #764ba2;
+      transform: scale(1.02);
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 15px;
+    }
+
+    .upload-text h3 {
+      color: #333;
+      font-size: 16px;
+      margin-bottom: 5px;
+    }
+
+    .upload-text p {
+      color: #999;
+      font-size: 14px;
+    }
+
+    input[type='file'] {
+      display: none;
+    }
+
+    /* 미리보기 */
+    .preview-section {
+      margin-bottom: 30px;
+      display: none;
+    }
+
+    .preview-section.active {
+      display: block;
+    }
+
+    .preview-image {
+      width: 100%;
+      max-height: 300px;
+      object-fit: contain;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      background: #f0f0f0;
+    }
+
+    .preview-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn-small {
+      padding: 8px 16px;
+      border: 1px solid #ddd;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+
+    .btn-small:hover {
+      background: #f5f5f5;
+    }
+
+    /* 로딩 */
+    .loading {
+      display: none;
+      text-align: center;
+      margin: 30px 0;
+    }
+
+    .loading.active {
+      display: block;
+    }
+
+    .spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #667eea;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 15px;
+    }
+
+    @keyframes spin {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-text {
+      color: #666;
+      font-size: 14px;
+    }
+
+    /* 재료 목록 */
+    .ingredients-section {
+      margin-bottom: 30px;
+      display: none;
+    }
+
+    .ingredients-section.active {
+      display: block;
+    }
+
+    .ingredients-section h3 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 16px;
+    }
+
+    .ingredients-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .ingredient-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: #f8f9ff;
+      border-radius: 8px;
+      border: 1px solid #e0e7ff;
+      font-size: 14px;
+    }
+
+    .ingredient-item input[type='checkbox'] {
+      cursor: pointer;
+      width: 18px;
+      height: 18px;
+    }
+
+    .ingredient-item.unchecked {
+      opacity: 0.6;
+    }
+
+    .ingredient-name {
+      flex: 1;
+      word-break: break-word;
+    }
+
+    .ingredient-remove {
+      background: none;
+      border: none;
+      color: #999;
+      cursor: pointer;
+      font-size: 18px;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .ingredient-remove:hover {
+      color: #e74c3c;
+    }
+
+    .add-ingredient {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .add-ingredient input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .add-ingredient button {
+      padding: 10px 15px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .add-ingredient button:hover {
+      background: #764ba2;
+    }
+
+    /* 에러 */
+    .error {
+      display: none;
+      background: #fee;
+      color: #c33;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      border-left: 4px solid #c33;
+    }
+
+    .error.active {
+      display: block;
+    }
+
+    /* 버튼 */
+    .buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 30px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #764ba2;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: white;
+      color: #667eea;
+      border: 2px solid #667eea;
+    }
+
+    .btn-secondary:hover {
+      background: #f8f9ff;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 25px;
+      }
+
+      .header h1 {
+        font-size: 24px;
+      }
+
+      .ingredients-list {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 헤더 -->
+    <div class="header">
+      <h1>🍳 냉장고 사진 분석</h1>
+      <p>냉장고 사진을 업로드하고 재료를 인식해보세요</p>
+    </div>
+
+    <!-- 스텝 표시 -->
+    <div class="step-indicator">
+      <div class="step active">
+        <div class="step-number">1</div>
+        <span>이미지 인식</span>
+      </div>
+      <div class="step">
+        <div class="step-number">2</div>
+        <span>레시피 생성</span>
+      </div>
+      <div class="step">
+        <div class="step-number">3</div>
+        <span>프로필 저장</span>
+      </div>
+    </div>
+
+    <!-- 에러 메시지 -->
+    <div class="error" id="error"></div>
+
+    <!-- 이미지 업로드 -->
+    <div class="upload-section">
+      <div class="upload-area" id="uploadArea">
+        <input type="file" id="fileInput" accept="image/jpeg,image/png" />
+        <div class="upload-icon">📸</div>
+        <div class="upload-text">
+          <h3>사진을 선택하거나 드래그하세요</h3>
+          <p>JPG, PNG (최대 5MB)</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 미리보기 -->
+    <div class="preview-section" id="previewSection">
+      <img id="previewImage" class="preview-image" alt="미리보기" />
+      <div class="preview-actions">
+        <button class="btn-small" onclick="clearImage()">다른 사진 선택</button>
+        <button class="btn-small" onclick="analyzeImage()" id="analyzeBtn">사진 분석</button>
+      </div>
+    </div>
+
+    <!-- 로딩 -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <div class="loading-text">재료를 분석 중입니다...</div>
+    </div>
+
+    <!-- 재료 목록 -->
+    <div class="ingredients-section" id="ingredientsSection">
+      <h3>감지된 재료 ✓</h3>
+
+      <div class="add-ingredient">
+        <input
+          type="text"
+          id="newIngredient"
+          placeholder="새로운 재료 입력..."
+          onkeypress="if(event.key==='Enter') addIngredient()"
+        />
+        <button onclick="addIngredient()">추가</button>
+      </div>
+
+      <ul class="ingredients-list" id="ingredientsList"></ul>
+    </div>
+
+    <!-- 버튼 -->
+    <div class="buttons">
+      <button class="btn btn-secondary" onclick="resetForm()">초기화</button>
+      <button
+        class="btn btn-primary"
+        id="nextBtn"
+        onclick="goToStep2()"
+        disabled
+      >
+        다음 → 레시피 생성
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:5000';
+    let selectedFile = null;
+    let ingredients = [];
+
+    // 파일 선택 처리
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+
+    uploadArea.addEventListener('click', () => fileInput.click());
+
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFileSelect(files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFileSelect(e.target.files[0]);
+      }
+    });
+
+    function handleFileSelect(file) {
+      // 파일 검증
+      if (!['image/jpeg', 'image/png'].includes(file.type)) {
+        showError('JPG, PNG 형식만 지원합니다');
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        showError('5MB 이하의 파일을 선택하세요');
+        return;
+      }
+
+      selectedFile = file;
+      showPreview(file);
+    }
+
+    function showPreview(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('previewImage').src = e.target.result;
+        document.getElementById('previewSection').classList.add('active');
+      };
+      reader.readAsDataURL(file);
+      hideError();
+    }
+
+    function clearImage() {
+      selectedFile = null;
+      fileInput.value = '';
+      document.getElementById('previewSection').classList.remove('active');
+      document.getElementById('ingredientsSection').classList.remove('active');
+      ingredients = [];
+      updateIngredientsList();
+      document.getElementById('nextBtn').disabled = true;
+    }
+
+    async function analyzeImage() {
+      if (!selectedFile) {
+        showError('이미지를 선택해주세요');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const base64 = e.target.result.split(',')[1];
+        showLoading(true);
+        hideError();
+
+        try {
+          const response = await fetch(`${API_URL}/api/analyze-image`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ imageBase64: base64 }),
+          });
+
+          const data = await response.json();
+
+          if (!data.success) {
+            throw new Error(data.message || '분석 실패');
+          }
+
+          ingredients = data.ingredients;
+          updateIngredientsList();
+          document.getElementById('ingredientsSection').classList.add('active');
+          document.getElementById('nextBtn').disabled = ingredients.length === 0;
+        } catch (error) {
+          showError('이미지 분석에 실패했습니다: ' + error.message);
+        } finally {
+          showLoading(false);
+        }
+      };
+      reader.readAsDataURL(selectedFile);
+    }
+
+    function updateIngredientsList() {
+      const list = document.getElementById('ingredientsList');
+      list.innerHTML = '';
+
+      ingredients.forEach((ingredient, index) => {
+        const li = document.createElement('li');
+        li.className = 'ingredient-item';
+        li.innerHTML = `
+          <input type="checkbox" checked />
+          <span class="ingredient-name">${ingredient}</span>
+          <button class="ingredient-remove" onclick="removeIngredient(${index})">×</button>
+        `;
+        list.appendChild(li);
+      });
+
+      updateNextButton();
+    }
+
+    function addIngredient() {
+      const input = document.getElementById('newIngredient');
+      const value = input.value.trim();
+
+      if (!value) {
+        showError('재료명을 입력해주세요');
+        return;
+      }
+
+      if (ingredients.includes(value)) {
+        showError('이미 있는 재료입니다');
+        input.value = '';
+        return;
+      }
+
+      ingredients.push(value);
+      input.value = '';
+      updateIngredientsList();
+      hideError();
+    }
+
+    function removeIngredient(index) {
+      ingredients.splice(index, 1);
+      updateIngredientsList();
+    }
+
+    function updateNextButton() {
+      document.getElementById('nextBtn').disabled = ingredients.length === 0;
+    }
+
+    function goToStep2() {
+      if (ingredients.length === 0) {
+        showError('최소 1개 이상의 재료가 필요합니다');
+        return;
+      }
+
+      // Step 2로 이동 (localStorage에 저장)
+      localStorage.setItem(
+        'step1_data',
+        JSON.stringify({
+          ingredients,
+          timestamp: new Date().toISOString(),
+        })
+      );
+
+      alert(`✅ 재료 ${ingredients.length}개가 저장되었습니다!\n\n다음은 Step 2: 레시피 생성입니다.`);
+      console.log('Step 1 완료:', ingredients);
+    }
+
+    function resetForm() {
+      clearImage();
+      selectedFile = null;
+      fileInput.value = '';
+      ingredients = [];
+      hideError();
+    }
+
+    function showLoading(show) {
+      document.getElementById('loading').classList.toggle('active', show);
+    }
+
+    function showError(message) {
+      const error = document.getElementById('error');
+      error.textContent = '❌ ' + message;
+      error.classList.add('active');
+    }
+
+    function hideError() {
+      document.getElementById('error').classList.remove('active');
+    }
+
+    // 초기화
+    console.log('✅ Step 1 로드 완료');
+  </script>
+</body>
+</html>
